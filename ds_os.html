@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Devagya Singh | DS OS</title>
+    <meta name="description" content="Devagya Singh is a Computer Science Engineer specializing in SAP and Generative AI, building intelligent enterprise solutions.">
+    
+    <style>
+        :root {
+            --color-espresso: #2A211C;
+            --color-emerald: #123C32;
+            --color-ivory: #F4EFE6;
+            --color-gold: #B49A67;
+
+            --bg-wallpaper: radial-gradient(circle at 50% 0%, #1a3c34 0%, #162420 50%, #0a0e0c 100%);
+            --text-main: var(--color-ivory);
+            --text-muted: rgba(244, 239, 230, 0.7);
+            --accent: var(--color-emerald);
+            --border-color: rgba(244, 239, 230, 0.15);
+            
+            /* OS Shell Translucency */
+            --window-bg: rgba(42, 33, 28, 0.85);
+            --sys-bar-bg: rgba(42, 33, 28, 0.85);
+            --dock-bg: rgba(42, 33, 28, 0.75);
+
+            --font-ui: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --font-editorial: "Georgia", serif; 
+
+            --z-desktop-base: 0;
+            --z-desktop-icons: 10;
+            --z-desktop-widget: 20;
+            --z-windows: 1000;
+            --z-dock: 5000;
+            --z-sys-bar: 9000;
+            --z-cmd: 9500;
+            --z-boot: 10000;
+        }
+
+        [data-theme="day"] {
+            --bg-wallpaper: radial-gradient(circle at 50% 0%, #ffffff 0%, #f4efe6 50%, #e3dac8 100%);
+            --text-main: var(--color-espresso);
+            --text-muted: rgba(42, 33, 28, 0.7);
+            --border-color: rgba(42, 33, 28, 0.15);
+            --window-bg: rgba(244, 239, 230, 0.85);
+            --sys-bar-bg: rgba(244, 239, 230, 0.85);
+            --dock-bg: rgba(244, 239, 230, 0.75);
+        }
+
+        [data-theme="night"] {
+            --bg-wallpaper: radial-gradient(circle at 50% 0%, #1c1c24 0%, #0a0a0a 50%, #000000 100%);
+            --window-bg: rgba(15, 15, 15, 0.85);
+            --sys-bar-bg: rgba(10, 10, 10, 0.85);
+            --dock-bg: rgba(15, 15, 15, 0.75);
+            --border-color: rgba(244, 239, 230, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            overscroll-behavior: none;
+            touch-action: none; 
+            overflow: hidden; 
+            height: 100vh;
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background: var(--bg-wallpaper);
+            background-size: cover;
+            background-position: center;
+            color: var(--text-main);
+            transition: background 0.3s ease, color 0.3s ease;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #boot-screen {
+            position: fixed; inset: 0;
+            background: #000000; z-index: var(--z-boot);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        #boot-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .boot-brand {
+            font-family: var(--font-mono); font-size: 18px; color: #fff;
+            margin-bottom: 24px; letter-spacing: 2px;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .boot-brand svg { width: 24px; height: 24px; stroke: var(--color-gold); }
+        .boot-progress {
+            width: 200px; height: 2px; background: rgba(255,255,255,0.2);
+            position: relative; overflow: hidden; margin-bottom: 24px;
+        }
+        .boot-bar {
+            position: absolute; top: 0; left: 0; height: 100%;
+            background: #fff; width: 0%; transition: width 0.1s linear;
+        }
+        .boot-status { font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.6); text-transform: uppercase; }
+
+        #system-bar {
+            position: fixed; top: 0; left: 0; right: 0; height: 28px;
+            background: var(--sys-bar-bg);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 16px; z-index: var(--z-sys-bar);
+            font-size: 13px; font-weight: 500;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .sys-left, .sys-right { display: flex; align-items: center; gap: 16px; height: 100%; }
+        .sys-logo {
+            font-weight: 700; letter-spacing: -0.5px; 
+            display: flex; align-items: center; gap: 6px; cursor: default;
+        }
+        .sys-active-app { font-weight: 700; margin-right: 8px; }
+        .sys-menu-item {
+            cursor: pointer; display: flex; align-items: center; height: 100%; padding: 0 8px; 
+            border-radius: 4px; transition: background 0.1s; font-weight: 400; opacity: 0.9;
+        }
+        .sys-menu-item:hover { background: var(--border-color); opacity: 1; }
+        
+        .sys-tray { display: flex; align-items: center; gap: 12px; margin-right: 8px; opacity: 0.8; }
+        .sys-tray svg { width: 14px; height: 14px; }
+        
+        .sys-item { cursor: pointer; display: flex; align-items: center; height: 100%; padding: 0 6px; border-radius: 4px; transition: background 0.1s;}
+        .sys-item:hover { background: var(--border-color); }
+        .sys-time { font-variant-numeric: tabular-nums; }
+
+        #desktop-surface {
+            position: absolute; top: 28px; bottom: 0; left: 0; right: 0;
+            z-index: var(--z-desktop-base);
+            overflow: hidden;
+        }
+
+        #desktop-icons-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: var(--z-desktop-icons);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 16px;
+            padding: 24px;
+        }
+
+        .desktop-icon {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 6px; width: 80px; padding: 8px 4px; border-radius: 6px;
+            cursor: default; transition: background 0.1s, border 0.1s;
+            pointer-events: auto; border: 1px solid transparent;
+        }
+        .desktop-icon.selected { 
+            background: rgba(255,255,255,0.1); 
+            border: 1px solid rgba(255,255,255,0.2); 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        [data-theme="day"] .desktop-icon.selected { 
+            background: rgba(0,0,0,0.05); 
+            border: 1px solid rgba(0,0,0,0.1); 
+        }
+        
+        .icon-visual {
+            width: 54px; height: 54px; border-radius: 12px;
+            background: var(--window-bg); border: 1px solid var(--border-color);
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            pointer-events: none;
+            color: var(--text-main);
+        }
+        .icon-label {
+            font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+            text-align: center; line-height: 1.2; font-weight: 500;
+            pointer-events: none;
+            color: var(--text-main);
+        }
+        [data-theme="day"] .icon-label { text-shadow: 0 1px 3px rgba(255,255,255,0.8); color: var(--text-main); }
+
+        #desktop-widget {
+            position: absolute; top: 24px; right: 24px;
+            width: 300px; padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-left: 2px solid var(--color-emerald);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            z-index: var(--z-desktop-widget);
+            text-align: right; border-radius: 0 8px 8px 0;
+            pointer-events: none; 
+            box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+        }
+        .widget-eyebrow {
+            font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--color-emerald); margin-bottom: 8px; font-weight: bold;
+        }
+        .widget-name { font-family: var(--font-ui); font-size: 20px; margin-bottom: 4px; font-weight: 600; letter-spacing: -0.5px; color: var(--text-main);}
+        .widget-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+        #daily-transmission {
+            position: absolute; top: 120px; right: 24px;
+            width: 260px; padding: 16px;
+            background: var(--window-bg);
+            border: 1px solid var(--border-color); border-radius: 12px;
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            z-index: var(--z-desktop-widget);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; gap: 12px;
+            cursor: grab;
+        }
+        #daily-transmission:active { cursor: grabbing; }
+        .dt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .dt-title { font-family: var(--font-mono); font-size: 10px; color: var(--color-emerald); font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .dt-date { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+        .dt-quote { font-family: var(--font-editorial); font-size: 14px; font-style: italic; color: var(--text-main); line-height: 1.4; }
+        .dt-action { 
+            background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-main); 
+            padding: 6px 10px; border-radius: 6px; font-size: 11px; font-family: var(--font-ui); cursor: pointer; transition: background 0.2s; text-align: center; font-weight: 500;
+        }
+        .dt-action:hover { background: rgba(244, 239, 230, 0.1); }
+        [data-theme="day"] .dt-action:hover { background: rgba(42, 33, 28, 0.1); }
+        
+        #folded-corner {
+            position: fixed; bottom: 0; right: 0;
+            width: 120px; height: 120px;
+            z-index: var(--z-desktop-base);
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .fold-triangle {
+            position: absolute; bottom: -60px; right: -60px;
+            width: 180px; height: 180px;
+            background: var(--color-emerald);
+            transform: rotate(45deg);
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding-top: 16px;
+            box-shadow: -4px -4px 16px rgba(0,0,0,0.3);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #folded-corner:hover .fold-triangle { transform: rotate(45deg) translateY(-8px); }
+        .fold-text {
+            color: var(--color-ivory); font-family: var(--font-ui); font-size: 11px; font-weight: 600; text-align: center;
+            line-height: 1.2; transform: rotate(-45deg); margin-top: 24px; margin-right: 12px;
+        }
+
+        #music-player-widget {
+            position: absolute; bottom: 84px; right: 24px;
+            width: 280px; padding: 12px;
+            background: var(--window-bg);
+            border: 1px solid var(--border-color); border-radius: 12px;
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            z-index: var(--z-desktop-widget);
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+        }
+        .mp-art {
+            width: 40px; height: 40px; border-radius: 6px; background: rgba(0,0,0,0.2);
+            display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+            color: var(--color-gold);
+        }
+        .mp-art svg { width: 20px; height: 20px; animation: spin 4s linear infinite; animation-play-state: paused; }
+        .mp-art.playing svg { animation-play-state: running; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .mp-info { flex: 1; overflow: hidden; }
+        .mp-title { font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;}
+        .mp-artist { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+        
+        .mp-controls { display: flex; gap: 8px; align-items: center; }
+        .mp-btn { 
+            background: transparent; border: none; color: var(--text-main); 
+            cursor: pointer; display: flex; justify-content: center; align-items: center;
+            opacity: 0.7; transition: opacity 0.2s, transform 0.1s;
+        }
+        .mp-btn:hover { opacity: 1; transform: scale(1.1); }
+        .mp-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+        #window-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: var(--z-windows);
+        }
+
+        .os-window {
+            position: absolute; pointer-events: auto;
+            background: var(--window-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 32px 84px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08) inset;
+            display: flex; flex-direction: column;
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            min-width: 320px; min-height: 240px;
+            overflow: hidden; resize: both;
+            
+            opacity: 0; transform: scale(0.95);
+            transition: opacity 0.15s ease-out, transform 0.15s ease-out, box-shadow 0.2s;
+            will-change: transform, opacity;
+        }
+
+        .os-window.active { opacity: 1; transform: scale(1); }
+        .os-window.unfocused {
+            box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .os-window.minimized {
+            opacity: 0; pointer-events: none;
+            transform: scale(0.8) translateY(100px);
+        }
+        .os-window.maximized {
+            top: 28px !important; left: 0 !important;
+            width: 100% !important; height: calc(100% - 28px) !important;
+            border-radius: 0; transform: none !important;
+        }
+
+        .window-header {
+            height: 40px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 14px; border-bottom: 1px solid var(--border-color);
+            cursor: default; user-select: none; background: rgba(0,0,0,0.15);
+        }
+        
+        .window-controls { display: flex; gap: 8px; }
+        .win-btn {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: rgba(244, 239, 230, 0.2); border: 1px solid rgba(0,0,0,0.2);
+            cursor: pointer; display: flex; justify-content: center; align-items: center;
+        }
+        [data-theme="day"] .win-btn { background: rgba(42, 33, 28, 0.2); }
+        
+        .window-controls:hover .win-btn.close { background: #ff5f56; border-color: #e0443e; }
+        .window-controls:hover .win-btn.min { background: #ffbd2e; border-color: #dea123; }
+        .window-controls:hover .win-btn.max { background: #27c93f; border-color: #1aab29; }
+
+        .window-title { font-family: var(--font-ui); font-size: 13px; font-weight: 500; color: var(--text-main); flex: 1; text-align: center; margin-right: 44px; }
+
+        .window-content {
+            flex: 1; overflow-y: auto; padding: 24px;
+            font-size: 15px; line-height: 1.6;
+            user-select: text; -webkit-user-select: text; touch-action: pan-y;
+            color: var(--text-main);
+        }
+
+        #os-dock {
+            position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+            background: var(--dock-bg);
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+            padding: 6px; display: flex; gap: 6px;
+            z-index: var(--z-dock);
+            box-shadow: 0 24px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.1) inset;
+        }
+
+        .dock-item {
+            width: 44px; height: 44px; border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; position: relative;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+            color: var(--text-main);
+        }
+        .dock-item:hover { background: rgba(244, 239, 230, 0.1); transform: translateY(-4px); }
+        [data-theme="day"] .dock-item:hover { background: rgba(42, 33, 28, 0.1); }
+        
+        .dock-item svg { width: 22px; height: 22px; }
+
+        .dock-item::before {
+            content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
+            width: 4px; height: 4px; border-radius: 50%;
+            background: transparent; transition: background 0.2s;
+        }
+        .dock-item.is-running::before { background: var(--text-muted); }
+        .dock-item.is-focused::before { background: var(--text-main); }
+
+        .dock-item::after {
+            content: attr(data-tooltip); position: absolute; top: -36px; left: 50%; transform: translateX(-50%) scale(0.9);
+            background: var(--sys-bar-bg); backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 6px;
+            font-family: var(--font-ui); font-size: 11px; white-space: nowrap;
+            opacity: 0; pointer-events: none; transition: opacity 0.1s, transform 0.1s;
+            color: var(--text-main);
+        }
+        .dock-item:hover::after { opacity: 1; transform: translateX(-50%) scale(1); }
+
+        .timeline-container { margin: 16px 0 16px 8px; padding-left: 20px; border-left: 1px solid var(--border-color); }
+        .timeline-node { position: relative; margin-bottom: 24px; }
+        .timeline-node::before {
+            content: ''; position: absolute; left: -25px; top: 6px; width: 8px; height: 8px;
+            border-radius: 50%; background: var(--window-bg); border: 2px solid var(--color-gold);
+        }
+        .timeline-date { font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); margin-bottom: 4px; }
+        
+        #cmd-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            z-index: var(--z-cmd); display: flex; justify-content: center; align-items: flex-start;
+            padding-top: 15vh; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        #cmd-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        #cmd-palette {
+            width: 100%; max-width: 600px; background: var(--window-bg);
+            border: 1px solid var(--border-color); border-radius: 12px;
+            box-shadow: 0 32px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05) inset;
+            overflow: hidden; display: flex; flex-direction: column;
+            transform: translateY(-20px) scale(0.98); transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            margin: 0 16px;
+        }
+        #cmd-overlay.active #cmd-palette { transform: translateY(0) scale(1); }
+        
+        .cmd-header { padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 12px; }
+        .cmd-header svg { width: 18px; height: 18px; color: var(--text-muted); }
+        #cmd-input {
+            flex: 1; background: transparent; border: none; outline: none;
+            color: var(--text-main); font-family: var(--font-ui); font-size: 18px; font-weight: 500;
+        }
+        #cmd-input::placeholder { color: var(--text-muted); }
+        
+        #cmd-results { max-height: 400px; overflow-y: auto; padding: 8px; }
+        .cmd-group-label { font-family: var(--font-mono); font-size: 10px; color: var(--color-gold); text-transform: uppercase; padding: 8px 12px 4px; letter-spacing: 0.5px;}
+        .cmd-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px; border-radius: 8px; cursor: pointer; color: var(--text-muted);
+            transition: background 0.1s, color 0.1s;
+        }
+        .cmd-item.selected, .cmd-item:hover { background: var(--accent); color: var(--text-main); }
+        [data-theme="day"] .cmd-item.selected, [data-theme="day"] .cmd-item:hover { color: var(--color-ivory); }
+        
+        .cmd-item-left { display: flex; align-items: center; gap: 12px; }
+        .cmd-item-icon { width: 20px; height: 20px; display: flex; justify-content: center; align-items: center; }
+        .cmd-item-icon svg { width: 100%; height: 100%; }
+        .cmd-item-title { font-size: 14px; font-weight: 500; }
+        .cmd-item-subtitle { font-size: 12px; opacity: 0.7; font-family: var(--font-mono); }
+        .cmd-item-shortcut { font-family: var(--font-mono); font-size: 11px; background: rgba(0,0,0,0.2); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border-color); }
+        
+        .wb-toolbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 12px; }
+        .wb-btn { background: var(--border-color); color: var(--text-main); border: 1px solid transparent; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.1s, border-color 0.1s; }
+        .wb-btn:hover { background: rgba(244, 239, 230, 0.1); border-color: var(--text-muted); }
+        [data-theme="day"] .wb-btn:hover { background: rgba(42, 33, 28, 0.1); }
+        .wb-info { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+        
+        .whiteboard-canvas {
+            width: 100%; height: 400px; background: rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color); border-radius: 8px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1) inset;
+        }
+        [data-theme="day"] .whiteboard-canvas { background: rgba(0,0,0,0.03); }
+
+        .wb-note {
+            position: absolute; width: 160px; min-height: 160px; padding: 12px;
+            border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; gap: 8px; cursor: grab;
+            transition: transform 0.1s;
+        }
+        .wb-note:active { cursor: grabbing; transform: scale(1.02); }
+        .wb-note-header { display: flex; justify-content: space-between; align-items: center; cursor: grab; }
+        .wb-note-header:active { cursor: grabbing; }
+        .wb-note-del { cursor: pointer; font-size: 16px; line-height: 1; opacity: 0.5; transition: opacity 0.2s; font-family: var(--font-ui); }
+        .wb-note-del:hover { opacity: 1; }
+        
+        .wb-note textarea {
+            flex: 1; background: transparent; border: none; outline: none;
+            resize: none; font-family: var(--font-ui); font-size: 14px; line-height: 1.4;
+        }
+        
+        .wb-color-ivory { background: var(--color-ivory); color: var(--color-espresso); }
+        .wb-color-ivory textarea { color: var(--color-espresso); }
+        .wb-color-gold { background: var(--color-gold); color: var(--color-espresso); }
+        .wb-color-gold textarea { color: var(--color-espresso); }
+        .wb-color-emerald { background: var(--color-emerald); color: var(--color-ivory); }
+        .wb-color-emerald textarea { color: var(--color-ivory); }
+
+        .proj-container { display: flex; flex-direction: column; }
+        .proj-header { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+        .proj-card { background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; cursor: pointer; transition: transform 0.1s, background 0.1s, box-shadow 0.1s; display: flex; flex-direction: column; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .proj-card:hover { background: rgba(244, 239, 230, 0.05); transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        [data-theme="day"] .proj-card { background: rgba(0,0,0,0.02); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        [data-theme="day"] .proj-card:hover { background: rgba(0,0,0,0.04); box-shadow: 0 6px 12px rgba(0,0,0,0.1); }
+        .proj-card-cat { font-family: var(--font-mono); font-size: 10px; color: var(--color-gold); margin-bottom: 8px; text-transform: uppercase; }
+        .proj-card-title { font-family: var(--font-editorial); font-size: 18px; margin-bottom: 8px; line-height: 1.2; }
+        .proj-card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.4; margin-bottom: 16px; flex: 1; }
+        .proj-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .proj-tag { font-family: var(--font-mono); font-size: 10px; padding: 4px 8px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); }
+        [data-theme="day"] .proj-tag { background: rgba(0,0,0,0.05); }
+        
+        .proj-back-btn { font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--text-muted); transition: color 0.1s; }
+        .proj-back-btn:hover { color: var(--text-main); }
+        .proj-detail { padding-bottom: 24px; animation: fade-in 0.2s ease-out; }
+        .proj-h3 { font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); text-transform: uppercase; margin: 24px 0 8px 0; letter-spacing: 0.5px; }
+        .proj-p { font-size: 15px; line-height: 1.6; color: var(--text-muted); }
+        .proj-outcome { background: rgba(18, 60, 50, 0.2); border-left: 3px solid var(--color-emerald); padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 12px; }
+        [data-theme="day"] .proj-outcome { background: rgba(18, 60, 50, 0.05); }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+        .contact-layout { display: flex; flex-direction: column; gap: 24px; }
+        .contact-header { padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+        .contact-status { font-family: var(--font-mono); font-size: 11px; color: var(--color-emerald); background: rgba(18, 60, 50, 0.2); padding: 4px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px; }
+        .contact-status::before { content:''; width:6px; height:6px; border-radius:50%; background: var(--color-emerald); box-shadow: 0 0 4px var(--color-emerald); }
+        [data-theme="day"] .contact-status { background: rgba(18, 60, 50, 0.1); }
+        
+        .contact-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 24px; }
+        .contact-services h3 { font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); text-transform: uppercase; margin-bottom: 12px; }
+        .contact-services ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .contact-services li { font-size: 13px; color: var(--text-muted); padding: 8px 12px; background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 6px; }
+        [data-theme="day"] .contact-services li { background: rgba(0,0,0,0.03); }
+        
+        .contact-form { display: flex; flex-direction: column; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+        .form-input { background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 12px; border-radius: 6px; font-family: var(--font-ui); font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+        [data-theme="day"] .form-input { background: rgba(255,255,255,0.5); }
+        
+        .form-submit { background: var(--text-main); color: var(--bg-os); border: none; padding: 12px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; font-family: var(--font-ui); }
+        .form-submit:hover { opacity: 0.9; }
+        .contact-fallback { font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 16px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.5px;}
+
+        .sys-app-container { display: flex; flex-direction: column; }
+        .sys-loop { display: flex; flex-direction: column; gap: 0; position: relative; margin-top: 12px; }
+        .sys-step { display: flex; gap: 16px; position: relative; padding-bottom: 24px; }
+        .sys-step:not(:last-child)::before { content:''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 1px; background: var(--border-color); }
+        .sys-step-num { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: rgba(0,0,0,0.2); border: 1px solid var(--color-gold); display: flex; justify-content: center; align-items: center; font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); z-index: 1; }
+        [data-theme="day"] .sys-step-num { background: rgba(0,0,0,0.05); }
+        .sys-step-content { flex: 1; padding-top: 4px; }
+        .sys-step-content h3 { font-family: var(--font-editorial); font-size: 18px; color: var(--text-main); margin-bottom: 6px; font-weight: normal; }
+        .sys-step-content p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px; }
+        .sys-step-meta { font-family: var(--font-mono); font-size: 10px; color: var(--accent); background: rgba(18, 60, 50, 0.15); padding: 6px 10px; border-radius: 4px; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid rgba(18, 60, 50, 0.3); }
+        [data-theme="day"] .sys-step-meta { background: rgba(18, 60, 50, 0.08); border-color: rgba(18, 60, 50, 0.15); color: var(--color-emerald); }
+
+        .explorer-layout { display: flex; height: 100%; min-height: 400px; margin: -24px; background: rgba(0,0,0,0.1); }
+        .explorer-sidebar { width: 200px; border-right: 1px solid var(--border-color); padding: 16px; background: rgba(0,0,0,0.2); }
+        [data-theme="day"] .explorer-sidebar { background: rgba(255,255,255,0.3); }
+        .exp-nav-title { font-family: var(--font-mono); font-size: 10px; color: var(--color-gold); margin-bottom: 12px; letter-spacing: 1px; }
+        .exp-nav-item { font-size: 13px; padding: 6px 12px; margin-bottom: 4px; border-radius: 4px; cursor: pointer; color: var(--text-muted); transition: background 0.1s, color 0.1s; }
+        .exp-nav-item:hover, .exp-nav-item.active { background: rgba(255,255,255,0.1); color: var(--text-main); }
+        [data-theme="day"] .exp-nav-item:hover, [data-theme="day"] .exp-nav-item.active { background: rgba(0,0,0,0.05); }
+        
+        .explorer-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .exp-path-bar { padding: 8px 16px; border-bottom: 1px solid var(--border-color); font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: rgba(0,0,0,0.15); }
+        [data-theme="day"] .exp-path-bar { background: rgba(255,255,255,0.4); }
+        .exp-file-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+        
+        .file-item { display: flex; align-items: center; padding: 10px 12px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background 0.1s, border-color 0.1s; gap: 16px; }
+        .file-item:hover { background: rgba(255,255,255,0.05); }
+        .file-item.selected { background: rgba(18, 60, 50, 0.4); border-color: var(--color-emerald); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        [data-theme="day"] .file-item:hover { background: rgba(0,0,0,0.03); }
+        [data-theme="day"] .file-item.selected { background: rgba(18, 60, 50, 0.1); border-color: rgba(18, 60, 50, 0.3); box-shadow: none; }
+        
+        .file-icon { width: 24px; height: 24px; display: flex; justify-content: center; align-items: center; color: var(--color-gold); flex-shrink: 0; }
+        .file-details { flex: 1; min-width: 0; }
+        .file-name { font-size: 14px; font-weight: 500; color: var(--text-main); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-status { font-family: var(--font-mono); font-size: 10px; padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); white-space: nowrap; flex-shrink: 0; }
+        [data-theme="day"] .file-status { background: rgba(0,0,0,0.05); }
+
+        .case-file-container { display: flex; flex-direction: column; gap: 24px; }
+        .cf-header { border-bottom: 2px solid var(--color-emerald); padding-bottom: 16px; margin-bottom: 8px; }
+        .cf-title { font-family: var(--font-editorial); font-size: 24px; color: var(--text-main); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cf-subtitle { font-family: var(--font-mono); font-size: 10px; color: var(--color-gold); letter-spacing: 1px; text-transform: uppercase; }
+        
+        .cf-metadata-panel { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 16px; }
+        [data-theme="day"] .cf-metadata-panel { background: rgba(0,0,0,0.03); }
+        .cf-meta-row { display: flex; align-items: baseline; gap: 16px; }
+        .cf-meta-label { width: 100px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+        .cf-meta-val { font-size: 13px; font-weight: 500; color: var(--text-main); }
+        
+        .cf-section { border: 1px solid var(--border-color); border-radius: 6px; background: rgba(0,0,0,0.05); overflow: hidden; margin-bottom: -8px; }
+        [data-theme="day"] .cf-section { background: transparent; }
+        .cf-section-title { font-family: var(--font-mono); font-size: 11px; padding: 12px 16px; color: var(--color-gold); cursor: pointer; user-select: none; border-bottom: 1px solid transparent; transition: background 0.1s; letter-spacing: 0.5px; outline: none; }
+        .cf-section-title:hover { background: rgba(255,255,255,0.05); }
+        [data-theme="day"] .cf-section-title:hover { background: rgba(0,0,0,0.02); }
+        .cf-section[open] .cf-section-title { border-bottom-color: var(--border-color); background: rgba(0,0,0,0.15); }
+        [data-theme="day"] .cf-section[open] .cf-section-title { background: rgba(0,0,0,0.04); }
+        .cf-section-content { padding: 16px; font-size: 14px; line-height: 1.6; color: var(--text-muted); }
+        
+        .cf-placeholder { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); opacity: 0.7; font-style: italic; background: rgba(0,0,0,0.1); padding: 8px; border-radius: 4px; border: 1px dashed var(--border-color); display: inline-block; }
+        .cf-links { display: flex; gap: 12px; margin-top: 8px; }
+        .cf-btn { background: rgba(18, 60, 50, 0.2); border: 1px solid var(--color-emerald); color: var(--text-main); padding: 8px 16px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; cursor: pointer; transition: all 0.1s; text-transform: uppercase; }
+        .cf-btn:hover { background: var(--color-emerald); color: var(--color-ivory); }
+
+        /* Terminal Styles */
+        .terminal-container {
+            background: #0d1117;
+            color: #c9d1d9;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            height: 100%;
+            min-height: 320px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            border-radius: 6px;
+            overflow-y: auto;
+        }
+        .terminal-output {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .terminal-line { line-height: 1.5; word-break: break-all; white-space: pre-wrap; }
+        .terminal-prompt-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .terminal-prompt-symbol { color: #3fb950; font-weight: bold; }
+        .terminal-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #c9d1d9;
+            font-family: var(--font-mono);
+            font-size: 13px;
+        }
+        .matrix-rain {
+            color: #00ff00 !important;
+            background: #000 !important;
+        }
+
+        @media (max-width: 768px) {
+            #system-bar { padding: 0 8px; }
+            .sys-left .sys-item.hide-mobile { display: none; }
+            
+            #desktop-icons-container { 
+                padding: 16px; 
+            }
+            .desktop-icon { 
+                width: 64px; 
+            }
+            
+            #desktop-widget, #daily-transmission, #music-player-widget { display: none; }
+            
+            .os-window {
+                top: 28px !important; left: 0 !important;
+                width: 100% !important; height: calc(100% - 28px) !important;
+                border-radius: 8px 8px 0 0;
+            }
+            .window-controls .win-btn.max { display: none; }
+            
+            #os-dock {
+                width: calc(100% - 16px); max-width: 100%;
+                justify-content: space-around; bottom: 8px;
+                padding: 4px;
+            }
+            .dock-item:hover { transform: none; }
+            .dock-item::after { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="boot-screen">
+        <div class="boot-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+            DS OS
+        </div>
+        <div class="boot-progress"><div class="boot-bar" id="boot-bar"></div></div>
+        <div class="boot-status" id="boot-status">Initializing System...</div>
+    </div>
+
+    <header id="system-bar">
+        <div class="sys-left">
+            <div class="sys-logo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+            </div>
+            <div class="sys-active-app" id="sys-active-app">DS OS</div>
+            <div class="sys-menu-item hide-mobile">File</div>
+            <div class="sys-menu-item hide-mobile">Edit</div>
+            <div class="sys-menu-item hide-mobile">View</div>
+            <div class="sys-menu-item hide-mobile">Window</div>
+            <div class="sys-menu-item hide-mobile">Help</div>
+        </div>
+        <div class="sys-right">
+            <div class="sys-tray hide-mobile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"></rect><line x1="23" y1="13" x2="23" y2="11"></line></svg>
+            </div>
+            <div class="sys-item" id="sys-search" title="Search">⌘K</div>
+            <div class="sys-item" id="theme-toggle" title="Toggle Theme">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </div>
+            <div class="sys-time" id="clock">--:--</div>
+        </div>
+    </header>
+
+    <main id="desktop-surface">
+        
+        <div id="desktop-widget">
+            <div class="widget-eyebrow">SYSTEM MONITOR // FOUNDER</div>
+            <div class="widget-name">Devagya Singh</div>
+            <div class="widget-desc">Building Intelligent Systems with Generative AI.</div>
+        </div>
+
+        <div id="daily-transmission" title="Drag me!">
+            <div class="dt-header">
+                <div class="dt-title">Daily Transmission</div>
+                <div class="dt-date" id="dt-date-display">AUG 30, 2026</div>
+            </div>
+            <div class="dt-quote" id="dt-quote-display">"Curiosity → Experimentation → Building → Iteration → Understanding."</div>
+            <div class="dt-action" onclick="openApp('whiteboard')">Add a Quick Sticky +</div>
+        </div>
+
+        <div id="folded-corner" onclick="openApp('contact')" title="Work With Me">
+            <div class="fold-triangle">
+                <div class="fold-text">Book a<br>Call ↗</div>
+            </div>
+        </div>
+
+        <div id="music-player-widget">
+            <div class="mp-art">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+            </div>
+            <div class="mp-info">
+                <div class="mp-title">Lo-Fi Coding Beats</div>
+                <div class="mp-artist">System Audio</div>
+            </div>
+            <div class="mp-controls">
+                <button class="mp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg></button>
+                <button class="mp-btn" id="mp-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></button>
+                <button class="mp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg></button>
+            </div>
+        </div>
+
+        <div id="desktop-icons-container">
+            <div class="desktop-icon" data-app="projects">
+                <div class="icon-visual" id="desk-icon-projects"></div>
+                <span class="icon-label">Projects</span>
+            </div>
+            <div class="desktop-icon" data-app="systems">
+                <div class="icon-visual" id="desk-icon-systems"></div>
+                <span class="icon-label">Systems</span>
+            </div>
+            <div class="desktop-icon" data-app="founder">
+                <div class="icon-visual" id="desk-icon-founder"></div>
+                <span class="icon-label">Founder.txt</span>
+            </div>
+            <div class="desktop-icon" data-app="journey">
+                <div class="icon-visual" id="desk-icon-journey"></div>
+                <span class="icon-label">Journey</span>
+            </div>
+            <div class="desktop-icon" data-app="whiteboard">
+                <div class="icon-visual" id="desk-icon-whiteboard"></div>
+                <span class="icon-label">Whiteboard</span>
+            </div>
+            <div class="desktop-icon" data-app="terminal">
+                <div class="icon-visual" id="desk-icon-terminal"></div>
+                <span class="icon-label">Terminal</span>
+            </div>
+            <div class="desktop-icon" data-app="contact">
+                <div class="icon-visual" id="desk-icon-contact"></div>
+                <span class="icon-label">Contact</span>
+            </div>
+        </div>
+
+        <div id="window-layer"></div>
+
+    </main>
+
+    <footer id="os-dock">
+        <div class="dock-item app-trigger" data-app="projects" data-tooltip="Projects" id="dock-icon-projects"></div>
+        <div class="dock-item app-trigger" data-app="systems" data-tooltip="Systems" id="dock-icon-systems"></div>
+        <div class="dock-item app-trigger" data-app="founder" data-tooltip="Founder.txt" id="dock-icon-founder"></div>
+        <div class="dock-item app-trigger" data-app="journey" data-tooltip="Journey" id="dock-icon-journey"></div>
+        <div class="dock-item app-trigger" data-app="whiteboard" data-tooltip="Whiteboard" id="dock-icon-whiteboard"></div>
+        <div class="dock-item app-trigger" data-app="terminal" data-tooltip="Terminal" id="dock-icon-terminal"></div>
+        <div class="dock-item app-trigger" data-app="contact" data-tooltip="Contact" id="dock-icon-contact"></div>
+    </footer>
+
+    <div id="cmd-overlay">
+        <div id="cmd-palette">
+            <div class="cmd-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="cmd-input" placeholder="Search apps, commands, or actions..." autocomplete="off" spellcheck="false">
+            </div>
+            <div id="cmd-results"></div>
+        </div>
+    </div>
+
+    <script>
+        const ownerProfile = {
+            identity: {
+                fullName: "Devagya Singh",
+                roles: ["Computer Science Engineer", "SAP Technology Professional", "Generative AI Engineer", "Software Engineer", "AI Solutions Builder"],
+                headline: "Building Intelligent Systems with Generative AI.",
+                intro: "I build AI-powered software and intelligent systems, combining Generative AI, software engineering, and enterprise technology to solve real-world problems.",
+            },
+            philosophy: {
+                workingMethod: "Curiosity → Experimentation → Building → Iteration → Understanding",
+                details: "I learn by building. I like figuring things out from scratch rather than simply following an existing path. I experiment heavily with GPT and AI tools, explore multiple approaches, iterate when something fails, and try to understand why something works instead of blindly copying it."
+            },
+            journey: [
+                { date: "2022", text: "Realizing I felt behind when I saw others already building projects, understanding AI/ML, and getting internships." },
+                { date: "Exploration", text: "Realizing that, even without a specialization, I loved coding and creating things from scratch." },
+                { date: "Jan–Jun 2026", text: "Deloitte virtual internship, exposing me to new technologies and a larger technical world." },
+                { date: "Jul 2026", text: "Deloitte in-office experience beginning, showing me how professional work actually operates." }
+            ],
+            contact: {
+                availability: "Open to opportunities",
+                timezone: "IST (UTC+5:30)"
+            },
+            projects: [
+                {
+                    id: "nexus-agent",
+                    title: "Nexus AI Agent",
+                    category: "AI & Generative AI",
+                    client: "AI Lab / Internal Build",
+                    date: "2025",
+                    status: "Completed",
+                    type: "Autonomous AI System",
+                    problem: "Static data collection forms cause high user drop-off and fail to dynamically adapt to or capture nuanced user context.",
+                    approach: "Engineered an autonomous conversational agent using LangChain and OpenAI. The agent guides users naturally while dynamically extracting required structured JSON parameters in real-time.",
+                    outcome: "Eliminated context-gathering friction; achieved 100% structured data compliance.",
+                    outcomeStatus: "illustrative",
+                    tags: ["Python", "LangChain", "LLMs", "React"],
+                    overview: "An autonomous conversational agent designed to seamlessly integrate into existing applications. It replaces rigid web forms by dynamically extracting structured JSON context from natural conversation.",
+                    architecture: "User Request → React Frontend (WebSockets) → Python API Gateway → LangChain Agent Supervisor → OpenAI GPT-4o → JSON Entity Extraction → Database.",
+                    features: ["Dynamic entity extraction from natural language", "Real-time conversational memory routing", "Strict JSON schema enforcement mechanism", "Fallback to deterministic logic upon LLM failure"],
+                    technology: "Python was selected for its robust AI ecosystem (LangChain). React ensures a snappy, state-driven user interface. WebSockets maintain the low-latency stream required for natural voice/text interaction.",
+                    decisions: "Opted for a supervisor-agent pattern rather than a single massive prompt to ensure strict JSON adherence and easier debugging of individual extraction tasks.",
+                    challenges: "[ PLACEHOLDER: Specific implementation constraints and hallucination mitigations pending ]",
+                    links: { github: null, demo: null, docs: null }
+                },
+                {
+                    id: "sap-omni",
+                    title: "SAP Omni-Sync Bridge",
+                    category: "Enterprise AI & Systems",
+                    client: "Architecture Prototype",
+                    date: "2026",
+                    status: "In Development",
+                    type: "Enterprise Integration",
+                    problem: "Business users struggle to query complex SAP ERP datasets without technical SQL, ABAP, or specialized dashboard knowledge.",
+                    approach: "Built a natural language bridge connecting a secure LLM interface directly to SAP OData services, safely translating plain English questions into optimized SAP queries.",
+                    outcome: "Enables non-technical users to generate complex reports with sub-2 second response times.",
+                    outcomeStatus: "estimated",
+                    tags: ["SAP BTP", "OData", "Generative AI", "Node.js"],
+                    overview: "A middleware architecture bridging modern Generative AI interfaces with legacy enterprise SAP data, enabling secure natural language queries over complex ERP environments.",
+                    architecture: "Natural Language Input → Node.js Middleware (Auth & Prompt Injection Checks) → LLM SQL/OData Translator → SAP BTP (OData v4) → SAP HANA Database.",
+                    features: ["Plain-text to OData query translation", "Strict enterprise authorization mirroring", "Sub-2 second cached query response", "Read-only enforcement layer"],
+                    technology: "Built on Node.js for high-concurrency middleware handling and native integration with SAP BTP capabilities.",
+                    decisions: "Strictly enforced a read-only parameterization layer to prevent LLM hallucination from executing unauthorized write operations against the SAP backend.",
+                    challenges: "[ PLACEHOLDER: OData entity resolution latency and mapping complexities pending ]",
+                    links: { github: null, demo: null, docs: null }
+                },
+                {
+                    id: "cognitive-docs",
+                    title: "Cognitive Document Pipeline",
+                    category: "AI-Powered Software",
+                    client: "Independent Build",
+                    date: "2025",
+                    status: "Experimental",
+                    type: "Computer Vision Pipeline",
+                    problem: "Manual extraction of key-value pairs from hundreds of varied, unstructured enterprise documents is slow and highly error-prone.",
+                    approach: "Developed an automated OCR and LLM pipeline that intelligently categorizes inbound documents and extracts specific entities into a standardized, queryable database.",
+                    outcome: "98% extraction accuracy on tested datasets, turning unstructured PDFs into actionable data.",
+                    outcomeStatus: "founder-reported",
+                    tags: ["Python", "Computer Vision", "Prompt Engineering"],
+                    overview: "An automated pipeline that ingests unstructured enterprise documents (PDFs, scans) and utilizes computer vision paired with LLMs to structure the data into queryable relational tables.",
+                    architecture: "[ PLACEHOLDER: Document ingestion and OCR mapping architecture pending ]",
+                    features: ["[ PLACEHOLDER: Feature definitions pending ]"],
+                    technology: "[ PLACEHOLDER: Technology selection rationale pending ]",
+                    decisions: "[ PLACEHOLDER: Engine selection choices pending ]",
+                    challenges: "[ PLACEHOLDER: Specific challenges pending ]",
+                    links: { github: null, demo: null, docs: null }
+                }
+            ]
+        };
+
+        const osIcons = {
+            projects: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><path d="M12 11v6"></path><path d="M9 14l3 3 3-3"></path></svg>`,
+            systems: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>`,
+            founder: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`,
+            journey: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`,
+            whiteboard: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><path d="M13 8h4"></path><path d="M13 12h4"></path></svg>`,
+            terminal: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>`,
+            contact: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>`,
+            agent: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>`,
+            browser: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`
+        };
+
+        const appTitles = {
+            projects: "Projects Drive", systems: "Operating Systems", founder: "Founder.txt",
+            journey: "Timeline", whiteboard: "Whiteboard", terminal: "Terminal", contact: "Work With Me",
+            agent: "AI Voice Agent", voice: "AI Voice Agent", browser: "RajNet Browser"
+        };
+
+        ['projects', 'systems', 'founder', 'journey', 'whiteboard', 'terminal', 'contact', 'agent', 'browser'].forEach(app => {
+            if(document.getElementById(`desk-icon-${app}`)) document.getElementById(`desk-icon-${app}`).innerHTML = osIcons[app] || osIcons.agent;
+            if(document.getElementById(`dock-icon-${app}`)) document.getElementById(`dock-icon-${app}`).innerHTML = osIcons[app] || osIcons.agent;
+        });
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        function initDailyTransmission() {
+            const dtWidget = document.getElementById('daily-transmission');
+            if(!dtWidget) return;
+            
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+            document.getElementById('dt-date-display').textContent = dateStr;
+            
+            const quotes = [
+                "Curiosity → Experimentation → Building → Iteration → Understanding.",
+                "Learning by building from scratch.",
+                "Combine technologies and domains to solve real problems.",
+                "The goal is to keep building until I discover what I can become.",
+                "Understanding why a system works is better than blindly copying it."
+            ];
+            const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+            document.getElementById('dt-quote-display').textContent = `"${quotes[dayIndex % quotes.length]}"`;
+            
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            dtWidget.onmousedown = dragMouseDown;
+            function dragMouseDown(e) {
+                if(e.target.closest('.dt-action') || window.innerWidth <= 768) return;
+                e.preventDefault();
+                pos3 = e.clientX; pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+            }
+            function elementDrag(e) {
+                e.preventDefault();
+                pos1 = pos3 - e.clientX; pos2 = pos4 - e.clientY;
+                pos3 = e.clientX; pos4 = e.clientY;
+                dtWidget.style.top = (dtWidget.offsetTop - pos2) + "px";
+                dtWidget.style.left = (dtWidget.offsetLeft - pos1) + "px";
+                dtWidget.style.right = 'auto'; 
+            }
+            function closeDragElement() { document.onmouseup = null; document.onmousemove = null; }
+        }
+        initDailyTransmission();
+
+        const themes = ['dark', 'day', 'night'];
+        let currentThemeIndex = 0;
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            document.documentElement.setAttribute('data-theme', themes[currentThemeIndex]);
+        });
+
+        const bootScreen = document.getElementById('boot-screen');
+        const bootBar = document.getElementById('boot-bar');
+        const bootStatus = document.getElementById('boot-status');
+        
+        if (sessionStorage.getItem('ds_os_booted')) {
+            bootScreen.style.display = 'none';
+        } else {
+            let progress = 0;
+            const statuses = ["Loading Kernel...", "Mounting Drives...", "Starting Window Server...", "Ready."];
+            const bootInterval = setInterval(() => {
+                progress += Math.random() * 20;
+                if(progress > 30) bootStatus.textContent = statuses[1];
+                if(progress > 60) bootStatus.textContent = statuses[2];
+                if (progress >= 100) {
+                    progress = 100;
+                    bootStatus.textContent = statuses[3];
+                    clearInterval(bootInterval);
+                    setTimeout(() => {
+                        sessionStorage.setItem('ds_os_booted', 'true');
+                        bootScreen.classList.add('hidden');
+                    }, 400);
+                }
+                bootBar.style.width = `${progress}%`;
+            }, 100);
+        }
+
+        let zIndexCounter = 1000;
+        let activeWindowId = null;
+        const windowLayer = document.getElementById('window-layer');
+        const sysActiveApp = document.getElementById('sys-active-app');
+        const openWindows = {};
+
+        function initDesktopIcons() {
+            const icons = document.querySelectorAll('.desktop-icon');
+            
+            icons.forEach(icon => {
+                let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+                let isDragging = false;
+                
+                icon.onmousedown = dragMouseDown;
+
+                function dragMouseDown(e) {
+                    if (window.innerWidth <= 768) return;
+                    e.preventDefault();
+                    isDragging = false;
+                    pos3 = e.clientX;
+                    pos4 = e.clientY;
+                    document.onmouseup = closeDragElement;
+                    document.onmousemove = elementDrag;
+                }
+
+                function elementDrag(e) {
+                    e.preventDefault();
+                    isDragging = true;
+                    pos1 = pos3 - e.clientX;
+                    pos2 = pos4 - e.clientY;
+                    pos3 = e.clientX;
+                    pos4 = e.clientY;
+                    
+                    if (icon.style.position !== 'absolute') {
+                        icon.style.position = 'absolute';
+                    }
+                    
+                    icon.style.top = (icon.offsetTop - pos2) + "px";
+                    icon.style.left = (icon.offsetLeft - pos1) + "px";
+                }
+
+                function closeDragElement(e) {
+                    document.onmouseup = null;
+                    document.onmousemove = null;
+                    
+                    if (!isDragging) {
+                        icons.forEach(i => i.classList.remove('selected'));
+                        icon.classList.add('selected');
+                    }
+                }
+
+                icon.addEventListener('dblclick', () => openApp(icon.dataset.app));
+            });
+        }
+        
+        initDesktopIcons();
+
+        window.selectFile = function(el) {
+            const siblings = el.parentElement.querySelectorAll('.file-item');
+            siblings.forEach(s => s.classList.remove('selected'));
+            el.classList.add('selected');
+        };
+
+        function generateCaseFileHTML(p) {
+            const renderSection = (title, content, num) => {
+                const parsedContent = content ? (content.includes('[ PLACEHOLDER') ? `<span class="cf-placeholder">${content}</span>` : content) : `<span class="cf-placeholder">[ PLACEHOLDER: Information pending for this technical parameter ]</span>`;
+                return `
+                <details class="cf-section" open>
+                    <summary class="cf-section-title">${num} &mdash; ${title}</summary>
+                    <div class="cf-section-content">
+                        ${Array.isArray(parsedContent) ? `<ul style="padding-left:16px;display:flex;flex-direction:column;gap:8px;">${parsedContent.map(i => `<li>${i.includes('[ PLACEHOLDER') ? `<span class="cf-placeholder">${i}</span>` : i}</li>`).join('')}</ul>` : `<p>${parsedContent}</p>`}
+                    </div>
+                </details>`;
+            };
+            
+            return `
+                <div class="case-file-container">
+                    <div class="cf-header">
+                        <div class="cf-title">${p.title}</div>
+                        <div class="cf-subtitle">CASE FILE // INTERNAL DOSSIER</div>
+                    </div>
+                    <div class="cf-metadata-panel">
+                        <div class="cf-meta-row"><span class="cf-meta-label">STATUS</span><span class="cf-meta-val">${p.status}</span></div>
+                        <div class="cf-meta-row"><span class="cf-meta-label">TYPE</span><span class="cf-meta-val">${p.type}</span></div>
+                        <div class="cf-meta-row"><span class="cf-meta-label">TECH STACK</span><span class="cf-meta-val">${p.tags.join(' · ')}</span></div>
+                        <div class="cf-meta-row"><span class="cf-meta-label">OUTCOME</span><span class="cf-meta-val" style="color:var(--color-emerald);">${p.outcome} <span style="opacity:0.5; font-size:10px;">[${p.outcomeStatus.toUpperCase()}]</span></span></div>
+                    </div>
+                    
+                    ${renderSection('OVERVIEW', p.overview, '01')}
+                    ${renderSection('THE PROBLEM', p.problem, '02')}
+                    ${renderSection('THE APPROACH', p.approach, '03')}
+                    ${renderSection('ARCHITECTURE', p.architecture, '04')}
+                    ${renderSection('KEY FEATURES', p.features, '05')}
+                    ${renderSection('TECHNOLOGY', p.technology, '06')}
+                    ${renderSection('ENGINEERING DECISIONS', p.decisions, '07')}
+                    ${renderSection('CHALLENGES', p.challenges, '08')}
+                    ${renderSection('RESULTS / CURRENT STATE', p.outcome, '09')}
+                    
+                    <details class="cf-section" open>
+                        <summary class="cf-section-title">10 &mdash; LINKS</summary>
+                        <div class="cf-section-content">
+                            ${(p.links && Object.values(p.links).some(v => v !== null)) ? 
+                                `<div class="cf-links">
+                                    ${p.links.github ? `<button class="cf-btn" onclick="window.open('${p.links.github}', '_blank')">View Code</button>` : ''}
+                                    ${p.links.demo ? `<button class="cf-btn" onclick="window.open('${p.links.demo}', '_blank')">Live Demo</button>` : ''}
+                                </div>` 
+                                : `<span class="cf-placeholder">[ NO EXTERNAL REPOSITORY LINKS AVAILABLE YET ]</span>`}
+                        </div>
+                    </details>
+                    <details class="cf-section" open>
+                        <summary class="cf-section-title">11 &mdash; MEDIA</summary>
+                        <div class="cf-section-content">
+                            <span class="cf-placeholder">[ NO PROJECT MEDIA AVAILABLE YET ]</span>
+                        </div>
+                    </details>
+                </div>
+            `;
+        }
+
+        function updateSystemState() {
+            sysActiveApp.textContent = activeWindowId && openWindows[activeWindowId].state !== 'minimized' 
+                ? (appTitles[activeWindowId] || activeWindowId)
+                : "DS OS";
+
+            document.querySelectorAll('.dock-item').forEach(icon => {
+                const appName = icon.dataset.app;
+                icon.classList.remove('is-running', 'is-focused');
+                if (openWindows[appName]) {
+                    icon.classList.add('is-running');
+                    if (activeWindowId === appName && openWindows[appName].state !== 'minimized') {
+                        icon.classList.add('is-focused');
+                    }
+                }
+            });
+        }
+
+        function openApp(appName) {
+            if (appName === 'voice') appName = 'agent';
+            if (openWindows[appName]) {
+                const winData = openWindows[appName];
+                if (winData.state === 'minimized') {
+                    restoreWindow(appName);
+                } else if (activeWindowId === appName) {
+                    minimizeWindow(appName);
+                } else {
+                    focusWindow(appName);
+                }
+                return;
+            }
+
+            let content = "";
+            let windowTitle = appTitles[appName] || appName;
+
+            if (appName.startsWith('case-')) {
+                const projectId = appName.replace('case-', '');
+                const project = ownerProfile.projects.find(p => p.id === projectId);
+                if (project) {
+                    windowTitle = project.title + " (Case File)";
+                    content = generateCaseFileHTML(project);
+                } else {
+                    content = `<div style="padding: 24px;">Case file not found or corrupted.</div>`;
+                }
+            } else {
+                switch(appName) {
+                    case 'projects':
+                        const fileItems = ownerProfile.projects.map(p => `
+                            <div class="file-item" onclick="selectFile(this)" ondblclick="openApp('case-${p.id}')">
+                                <div class="file-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></div>
+                                <div class="file-details">
+                                    <div class="file-name">${p.title.replace(/\s+/g, '_')}.case</div>
+                                    <div class="file-meta">${p.category} • ${p.tags.slice(0, 2).join(', ')}</div>
+                                </div>
+                                <div class="file-status">${p.status}</div>
+                            </div>
+                        `).join('');
+                        
+                        content = `
+                            <div class="explorer-layout">
+                                <div class="explorer-sidebar hide-mobile">
+                                    <div class="exp-nav-title">DRIVE C:</div>
+                                    <div class="exp-nav-item active">All Case Files</div>
+                                    <div class="exp-nav-item">AI & Generative AI</div>
+                                    <div class="exp-nav-item">Enterprise Integration</div>
+                                    <div class="exp-nav-item">Experiments</div>
+                                </div>
+                                <div class="explorer-main">
+                                    <div class="exp-path-bar">C:\\Projects\\Case_Files\\</div>
+                                    <div class="exp-file-list">${fileItems}</div>
+                                </div>
+                            </div>
+                        `;
+                        break;
+                    case 'founder':
+                        content = `
+                            <div style="max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; padding-bottom: 32px;">
+                                <div style="border-bottom: 2px solid var(--color-gold); padding-bottom: 16px; margin-bottom: 8px;">
+                                    <h2 style="font-family: var(--font-editorial); font-size: 28px; margin-bottom: 4px; color: var(--text-main);">FOUNDER.TXT</h2>
+                                    <div style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">DS OS // DEVAGYA SINGH</div>
+                                </div>
+                                <div>
+                                    <h3 class="proj-h3">WHO I AM</h3>
+                                    <p class="proj-p">I’m Devagya Singh, a Computer Science Engineer and SAP Technology Professional. My work sits at the intersection of software engineering, Generative AI, and enterprise technology. I’m building toward becoming an engineer who can take emerging AI capabilities and turn them into practical, intelligent systems.</p>
+                                </div>
+                                <div>
+                                    <h3 class="proj-h3">WHAT I BUILD</h3>
+                                    <p class="proj-p">I build AI-powered software and intelligent systems. My interests include Generative AI, AI agents, full-stack development, and SAP + AI integration. SAP is an important part of my technical background, but it is not the boundary of what I want to build. Generative AI is the center of my current direction.</p>
+                                </div>
+                                <div>
+                                    <h3 class="proj-h3">WHY I BUILD</h3>
+                                    <p class="proj-p">For a long time, I didn’t know which domain I wanted to enter. I remember looking at peers who were already building projects and getting internships while I was still trying to figure out where I belonged. Instead of treating that uncertainty as a reason to stop, I started exploring. I learned by building. The goal isn’t to pretend I had everything figured out from the beginning. The goal is to keep building until I discover what I can become.</p>
+                                </div>
+                                <div>
+                                    <h3 class="proj-h3">HOW I WORK</h3>
+                                    <p class="proj-p">I learn by building. I like figuring things out from scratch rather than simply following an existing path. I experiment heavily with GPT and AI tools, explore multiple approaches, iterate when something fails, and try to understand why something works instead of blindly copying it.</p>
+                                    <div class="proj-outcome" style="margin-top: 16px; font-family: var(--font-mono); font-size: 11px;">Curiosity → Experimentation → Building → Iteration → Understanding</div>
+                                </div>
+                                <div>
+                                    <h3 class="proj-h3">WHAT I WON'T COMPROMISE ON</h3>
+                                    <p class="proj-p">I don’t want to build things just because they look impressive. I don’t want fake metrics, fabricated testimonials, exaggerated claims, or projects presented as more successful than they really are. If a result is estimated, it should be called estimated. I want the work to speak for itself.</p>
+                                </div>
+                            </div>
+                        `;
+                        break;
+                    case 'systems':
+                        content = `
+                            <div class="sys-app-container">
+                                <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 16px;">
+                                    <h2 style="font-family: var(--font-editorial); font-size: 24px; margin-bottom: 4px;">The Operating Loop</h2>
+                                    <p style="font-size: 13px; color: var(--text-muted);">How I approach engineering, problem-solving, and building intelligent systems.</p>
+                                </div>
+                                <div class="sys-loop">
+                                    <div class="sys-step">
+                                        <div class="sys-step-num">01</div>
+                                        <div class="sys-step-content">
+                                            <h3>Curiosity & Research</h3>
+                                            <p>Before writing code, I explore the problem space. I experiment heavily with existing tools and models to understand what is possible rather than what is obvious.</p>
+                                            <div class="sys-step-meta">Artifact: Feasibility & Scope</div>
+                                        </div>
+                                    </div>
+                                    <div class="sys-step">
+                                        <div class="sys-step-num">02</div>
+                                        <div class="sys-step-content">
+                                            <h3>Experimentation</h3>
+                                            <p>I build throwaway prototypes to test assumptions. I explore multiple approaches—often combining domains like SAP and Generative AI—before settling on an architecture.</p>
+                                            <div class="sys-step-meta">Artifact: Working Prototype</div>
+                                        </div>
+                                    </div>
+                                    <div class="sys-step">
+                                        <div class="sys-step-num">03</div>
+                                        <div class="sys-step-content">
+                                            <h3>Building the Sharp Edge</h3>
+                                            <p>I lock the architecture and build the core functionality from scratch. I focus on creating robust, functional software rather than getting distracted by premature optimization.</p>
+                                            <div class="sys-step-meta">Artifact: Core Engine / MVP</div>
+                                        </div>
+                                    </div>
+                                    <div class="sys-step">
+                                        <div class="sys-step-num">04</div>
+                                        <div class="sys-step-content">
+                                            <h3>Iteration</h3>
+                                            <p>I test the edge cases. I iterate rapidly when something fails. This phase is about turning a working prototype into a robust, edge-case resistant production system.</p>
+                                            <div class="sys-step-meta">Artifact: Hardened System</div>
+                                        </div>
+                                    </div>
+                                    <div class="sys-step">
+                                        <div class="sys-step-num">05</div>
+                                        <div class="sys-step-content">
+                                            <h3>Understanding</h3>
+                                            <p>Finally, I ensure I deeply understand why the architecture works. This guarantees the system is maintainable, scalable, and fully documented before handoff.</p>
+                                            <div class="sys-step-meta">Artifact: Final Documentation & Handoff</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        break;
+                case 'journey':
+                    const timeline = ownerProfile.journey.map(item => `
+                        <div class="timeline-node">
+                            <div class="timeline-date">${item.date}</div>
+                            <div style="font-size: 14px;">${item.text}</div>
+                        </div>`).join('');
+                    content = `<div class="timeline-container">${timeline}</div>`;
+                    break;
+                case 'contact':
+                    content = `
+                        <div class="contact-layout">
+                            <div class="contact-header">
+                                <h2 style="font-family: var(--font-editorial); font-size: 24px; margin-bottom: 8px; font-weight: normal; color: var(--text-main);">Work With Me</h2>
+                                <div class="contact-status">STATUS: ${ownerProfile.contact.availability} • ${ownerProfile.contact.timezone}</div>
+                            </div>
+                            <div class="contact-grid">
+                                <div class="contact-services">
+                                    <h3>Core Capabilities</h3>
+                                    <ul>
+                                        <li>Generative AI Solutions & Agents</li>
+                                        <li>AI-Powered Software & Full-Stack</li>
+                                        <li>Enterprise AI & Automation (SAP)</li>
+                                    </ul>
+                                </div>
+                                <div class="contact-form-container">
+                                    <form class="contact-form" onsubmit="event.preventDefault(); this.innerHTML = '<div style=\\'padding: 32px; text-align: center; color: var(--color-emerald); background: rgba(18, 60, 50, 0.1); border: 1px dashed var(--color-emerald); border-radius: 8px; font-weight: 500;\\'>Transmission sent. I will review the brief and respond shortly.</div>';">
+                                        <div class="form-group">
+                                            <label class="form-label">Name / Organization</label>
+                                            <input type="text" class="form-input" required placeholder="Who are you?">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Email</label>
+                                            <input type="email" class="form-input" required placeholder="Where should I reply?">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">The Build (Brief)</label>
+                                            <textarea class="form-input" rows="4" required placeholder="What are we building? Include context, stack, or problem statement."></textarea>
+                                        </div>
+                                        <button type="submit" class="form-submit">Transmit Project Brief</button>
+                                    </form>
+                                    <div class="contact-fallback">END-TO-END ENCRYPTION (MOCK)</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'whiteboard':
+                    content = `
+                        <div class="wb-toolbar">
+                            <button class="wb-btn" id="wb-add-note">Add Sticky Note</button>
+                            <span class="wb-info hide-mobile">Local Storage Only</span>
+                            <button class="wb-btn" id="wb-clear" style="background: transparent; border: 1px solid var(--border-color);">Reset Board</button>
+                        </div>
+                        <div class="whiteboard-canvas" id="wb-canvas"></div>
+                    `;
+                    break;
+                case 'terminal':
+                    content = `
+                        <div class="terminal-container" id="terminal-box">
+                            <div class="terminal-output" id="terminal-output">
+                                <div class="terminal-line">DS OS v1.3.0 (x86_64-ds-darwin)</div>
+                                <div class="terminal-line">Type "help" to see available commands or "open &lt;app&gt;" to launch applications.</div>
+                                <div class="terminal-line">------------------------------------------------------------</div>
+                            </div>
+                            <div class="terminal-prompt-row">
+                                <span class="terminal-prompt-symbol">ds@os:~$</span>
+                                <input type="text" id="terminal-input" class="terminal-input" autocomplete="off" spellcheck="false" autofocus>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'agent':
+                    content = `
+                        <div style="display: flex; flex-direction: column; gap: 20px; height: 100%;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                                <div>
+                                    <h3 style="font-family: var(--font-editorial); font-size: 18px; margin-bottom: 2px;">Nexus Voice Interface</h3>
+                                    <p style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">MODEL: GPT-4o-Realtime-Preview // STATUS: STANDBY</p>
+                                </div>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #3fb950; display: inline-block;"></span>
+                                    <span style="font-size: 12px; font-family: var(--font-mono);">Online</span>
+                                </div>
+                            </div>
+
+                            <div style="flex: 1; background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;">
+                                <div style="display: flex; flex-direction: column; gap: 12px;" id="voice-transcript">
+                                    <div style="background: rgba(255,255,255,0.05); padding: 10px 14px; border-radius: 6px; border-left: 3px solid var(--color-gold); font-size: 13px;">
+                                        <strong>System Agent:</strong> Greetings. I am your generative audio interface. Ask me about Devagya's SAP & Generative AI background, active systems, or engineering philosophy.
+                                    </div>
+                                </div>
+                                
+                                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+                                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                        <button class="wb-btn" onclick="triggerVoicePrompt('Summarize Devagya background')">"Summarize background"</button>
+                                        <button class="wb-btn" onclick="triggerVoicePrompt('Explain SAP and GenAI integration')">"SAP + GenAI"</button>
+                                        <button class="wb-btn" onclick="triggerVoicePrompt('What is the operating loop?')">"Operating loop"</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border-color);">
+                                <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted);">AUDIO STREAM: ENCRYPTED // WEBRTC</div>
+                                <button class="wb-btn" style="background: var(--color-emerald); color: var(--color-ivory); border: none;" onclick="openApp('contact')">Connect With Devagya</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'browser':
+                    content = `
+                        <div style="display: flex; flex-direction: column; height: 100%; gap: 12px;">
+                            <div style="display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+                                <span style="font-size: 12px; color: var(--text-muted);">https://</span>
+                                <input type="text" value="rajnet.internal/ai-research" readonly style="flex: 1; background: transparent; border: none; color: var(--text-main); font-family: var(--font-mono); font-size: 13px; outline: none;">
+                                <span style="font-size: 10px; font-family: var(--font-mono); background: var(--color-emerald); color: var(--color-ivory); padding: 2px 6px; border-radius: 4px;">SECURE</span>
+                            </div>
+                            <div style="flex: 1; background: rgba(0,0,0,0.1); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; overflow-y: auto;">
+                                <h2 style="font-family: var(--font-editorial); font-size: 20px; margin-bottom: 8px; color: var(--color-gold);">RajNet Curated Knowledge Base</h2>
+                                <div style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 12px; border-radius: 6px;">
+                                        <div style="font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); margin-bottom: 4px;">PAPER // 2026</div>
+                                        <div style="font-weight: 600; font-size: 15px; margin-bottom: 4px;">Agentic Workflows in Enterprise Architecture</div>
+                                        <div style="font-size: 13px; color: var(--text-muted);">Exploring deterministic boundaries for autonomous LLM agents inside legacy ERP systems.</div>
+                                    </div>
+                                    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 12px; border-radius: 6px;">
+                                        <div style="font-family: var(--font-mono); font-size: 11px; color: var(--color-gold); margin-bottom: 4px;">SPEC // SAP BTP</div>
+                                        <div style="font-weight: 600; font-size: 15px; margin-bottom: 4px;">Natural Language OData Bridge Patterns</div>
+                                        <div style="font-size: 13px; color: var(--text-muted);">Translating plain-text business queries into secure, parametrized OData REST calls.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                }
+            }
+
+            const winId = 'win-' + appName;
+            const winEl = document.createElement('div');
+            winEl.className = 'os-window active';
+            winEl.id = winId;
+            winEl.style.zIndex = ++zIndexCounter;
+            
+            const appGeometries = {
+                terminal: { w: 600, h: 420 }, whiteboard: { w: 550, h: 450 },
+                contact: { w: 450, h: 550 }, founder: { w: 650, h: 500 },
+                projects: { w: 800, h: 550 }, systems: { w: 650, h: 550 },
+                journey: { w: 600, h: 500 }, agent: { w: 450, h: 600 },
+                browser: { w: 800, h: 600 }
+            };
+            const geo = appGeometries[appName.replace('case-', '')] || appGeometries[appName] || { w: 700, h: 500 };
+            winEl.style.width = Math.min(window.innerWidth - 48, geo.w) + "px";
+            winEl.style.height = Math.min(window.innerHeight - 80, geo.h) + "px";
+
+            let topPos = Math.max(28, 50 + (Object.keys(openWindows).length * 24));
+            let leftPos = Math.max(0, 50 + (Object.keys(openWindows).length * 24));
+            if(window.innerWidth <= 768) { 
+                topPos = 28; leftPos = 0; 
+                winEl.style.width = '100%'; winEl.style.height = 'calc(100% - 28px)';
+            }
+            winEl.style.top = topPos + "px";
+            winEl.style.left = leftPos + "px";
+
+            winEl.innerHTML = `
+                <div class="window-header">
+                    <div class="window-title">${windowTitle}</div>
+                    <div class="window-controls">
+                        <div class="win-btn min" onclick="minimizeWindow('${appName}')" title="Minimize"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>
+                        <div class="win-btn max" onclick="toggleMaximize('${appName}')" title="Maximize"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></div>
+                        <div class="win-btn close" onclick="closeWindow('${appName}')" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></div>
+                    </div>
+                </div>
+                <div class="window-content" id="content-${appName}">${content}</div>
+            `;
+
+            document.getElementById('window-layer').appendChild(winEl);
+            openWindows[appName] = { element: winEl, state: 'normal' };
+            
+            makeDraggable(winEl, winEl.querySelector('.window-header'), appName);
+            winEl.addEventListener('mousedown', () => focusWindow(appName));
+            winEl.addEventListener('touchstart', () => focusWindow(appName), {passive: true});
+
+            activeWindowId = appName;
+            updateSystemState();
+
+            if (appName === 'terminal') {
+                const tInput = document.getElementById('terminal-input');
+                tInput.addEventListener('keydown', handleTerminalCommand);
+                tInput.focus();
+            }
+        }
+
+        function handleTerminalCommand(e) {
+            if (e.key === 'Enter') {
+                const input = e.target;
+                const cmd = input.value.trim().toLowerCase();
+                const output = document.getElementById('terminal-output');
+                
+                output.innerHTML += `<div class="terminal-prompt-row" style="margin-top:4px;"><span class="terminal-prompt-symbol">ds@os:~$</span> <span>${escapeHtml(input.value)}</span></div>`;
+                
+                if (cmd === 'help') {
+                    output.innerHTML += `<div class="terminal-line">Available commands: help, clear, bio, stack, matrix, open &lt;app&gt;</div>`;
+                } else if (cmd === 'clear') {
+                    output.innerHTML = '';
+                } else if (cmd === 'bio') {
+                    output.innerHTML += `<div class="terminal-line">${ownerProfile.identity.intro}</div>`;
+                } else if (cmd === 'stack') {
+                    output.innerHTML += `<div class="terminal-line">Python, LangChain, React, Node.js, SAP BTP, Generative AI.</div>`;
+                } else if (cmd === 'matrix') {
+                    document.getElementById('terminal-box').classList.add('matrix-rain');
+                    output.innerHTML += `<div class="terminal-line" style="color:#0f0;">Wake up, Neo...</div>`;
+                } else if (cmd.startsWith('open ')) {
+                    const target = cmd.replace('open ', '').trim();
+                    const targetMap = { 'voice': 'agent' };
+                    const actualTarget = targetMap[target] || target;
+                    
+                    if (appTitles[actualTarget] || actualTarget === 'agent') {
+                        output.innerHTML += `<div class="terminal-line">Launching ${target}...</div>`;
+                        openApp(actualTarget);
+                    } else {
+                        output.innerHTML += `<div class="terminal-line">Error: Application '${target}' not found.</div>`;
+                    }
+                } else if (cmd !== '') {
+                    output.innerHTML += `<div class="terminal-line">Command not found: ${escapeHtml(cmd)}</div>`;
+                }
+                
+                input.value = '';
+                output.scrollTop = output.scrollHeight;
+            }
+        }
+
+        function triggerVoicePrompt(txt) {
+            const transcript = document.getElementById('voice-transcript');
+            if(!transcript) return;
+            
+            const userMsg = document.createElement('div');
+            userMsg.style.cssText = "background: rgba(18,60,50,0.2); padding: 10px 14px; border-radius: 6px; border-left: 3px solid var(--color-emerald); font-size: 13px; text-align: right;";
+            userMsg.innerHTML = `<strong>You:</strong> ${txt}`;
+            transcript.appendChild(userMsg);
+            
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.style.cssText = "background: rgba(255,255,255,0.05); padding: 10px 14px; border-radius: 6px; border-left: 3px solid var(--color-gold); font-size: 13px;";
+                
+                let reply = "Devagya specializes in building intelligent enterprise systems combining Generative AI and SAP technologies.";
+                if(txt.includes("background")) reply = `${ownerProfile.identity.fullName} is a ${ownerProfile.identity.roles.join(', ')}. ${ownerProfile.identity.intro}`;
+                if(txt.includes("SAP")) reply = "She bridges complex SAP ERP services with secure LLM interfaces, allowing non-technical users to query enterprise data in plain English.";
+                if(txt.includes("operating loop")) reply = `Her execution core follows: ${ownerProfile.philosophy.workingMethod}.`;
+                
+                aiMsg.innerHTML = `<strong>System Agent:</strong> ${reply}`;
+                transcript.appendChild(aiMsg);
+                transcript.scrollTop = transcript.scrollHeight;
+            }, 500);
+            
+            transcript.scrollTop = transcript.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function focusWindow(appName) {
+            if (!openWindows[appName] || openWindows[appName].state === 'minimized') return;
+            Object.values(openWindows).forEach(winData => winData.element.classList.add('unfocused'));
+            
+            const winEl = openWindows[appName].element;
+            winEl.classList.remove('unfocused');
+            winEl.style.zIndex = ++zIndexCounter;
+            
+            activeWindowId = appName;
+            updateSystemState();
+        }
+
+        function minimizeWindow(appName) {
+            if (!openWindows[appName]) return;
+            openWindows[appName].state = 'minimized';
+            openWindows[appName].element.classList.add('minimized');
+            openWindows[appName].element.classList.remove('active');
+            
+            if (activeWindowId === appName) {
+                activeWindowId = null;
+                let highestZ = 0;
+                for (const [id, data] of Object.entries(openWindows)) {
+                    if (data.state !== 'minimized' && parseInt(data.element.style.zIndex) > highestZ) {
+                        highestZ = parseInt(data.element.style.zIndex);
+                        activeWindowId = id;
+                    }
+                }
+                if(activeWindowId) focusWindow(activeWindowId);
+            }
+            updateSystemState();
+        }
+
+        function restoreWindow(appName) {
+            if (!openWindows[appName]) return;
+            openWindows[appName].state = openWindows[appName].element.classList.contains('maximized') ? 'maximized' : 'normal';
+            openWindows[appName].element.classList.remove('minimized');
+            openWindows[appName].element.classList.add('active');
+            focusWindow(appName);
+        }
+
+        function toggleMaximize(appName) {
+            if (!openWindows[appName] || window.innerWidth <= 768) return; 
+            const winData = openWindows[appName];
+            const el = winData.element;
+            
+            if (winData.state !== 'maximized') {
+                winData.prevGeo = { top: el.style.top, left: el.style.left, width: el.style.width, height: el.style.height };
+                winData.state = 'maximized';
+                el.classList.add('maximized');
+            } else {
+                winData.state = 'normal';
+                el.classList.remove('maximized');
+                el.style.top = winData.prevGeo.top; el.style.left = winData.prevGeo.left;
+                el.style.width = winData.prevGeo.width; el.style.height = winData.prevGeo.height;
+            }
+            focusWindow(appName);
+        }
+
+        function closeWindow(appName) {
+            if (!openWindows[appName]) return;
+            const el = openWindows[appName].element;
+            el.classList.remove('active');
+            if (activeWindowId === appName) activeWindowId = null;
+            
+            setTimeout(() => {
+                el.remove();
+                delete openWindows[appName];
+                updateSystemState();
+            }, 150);
+        }
+
+        function makeDraggable(element, handle, appName) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            handle.onmousedown = dragMouseDown;
+            
+            function dragMouseDown(e) {
+                if(window.innerWidth <= 768 || openWindows[appName]?.state === 'maximized') return; 
+                e.preventDefault();
+                pos3 = e.clientX; pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+                focusWindow(appName);
+            }
+            function elementDrag(e) {
+                e.preventDefault();
+                pos1 = pos3 - e.clientX; pos2 = pos4 - e.clientY;
+                pos3 = e.clientX; pos4 = e.clientY;
+                let newTop = element.offsetTop - pos2;
+                if (newTop < 28) newTop = 28; 
+                element.style.top = newTop + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+            }
+            function closeDragElement() { document.onmouseup = null; document.onmousemove = null; }
+        }
+
+        document.querySelectorAll('.dock-item.app-trigger').forEach(trigger => {
+            trigger.addEventListener('click', () => { openApp(trigger.dataset.app); });
+        });
+
+        const cmdOverlay = document.getElementById('cmd-overlay');
+        const cmdInput = document.getElementById('cmd-input');
+        const cmdResults = document.getElementById('cmd-results');
+        let cmdSelectedIndex = 0;
+        let currentFilteredCommands = [];
+
+        const commandRegistry = [
+            { id: 'projects', title: 'Projects Drive', subtitle: 'View AI/software case studies', icon: osIcons.projects, group: 'Applications', action: () => openApp('projects') },
+            { id: 'contact', title: 'Work With Me', subtitle: 'Book a call or send a brief', icon: osIcons.contact, group: 'Applications', action: () => openApp('contact') },
+            { id: 'founder', title: 'Founder.txt', subtitle: 'Personal philosophy and OS info', icon: osIcons.founder, group: 'Applications', action: () => openApp('founder') },
+            { id: 'systems', title: 'Systems', subtitle: 'Curiosity → Experimentation loop', icon: osIcons.systems, group: 'Applications', action: () => openApp('systems') },
+            { id: 'journey', title: 'Journey', subtitle: 'Timeline from 2022 to present', icon: osIcons.journey, group: 'Applications', action: () => openApp('journey') },
+            { id: 'whiteboard', title: 'Whiteboard', subtitle: 'Leave a local sticky note', icon: osIcons.whiteboard, group: 'Applications', action: () => openApp('whiteboard') },
+            { id: 'terminal', title: 'Terminal', subtitle: 'Interactive shell environment', icon: osIcons.terminal, group: 'Applications', action: () => openApp('terminal') },
+            { id: 'agent', title: 'AI Voice Agent', subtitle: 'Talk to the audio interface', icon: osIcons.agent, group: 'Applications', action: () => openApp('agent') },
+            { id: 'browser', title: 'RajNet Browser', subtitle: 'Curated knowledge & resources', icon: osIcons.terminal, group: 'Applications', action: () => openApp('browser') },
+            { id: 'theme-toggle', title: 'Toggle OS Theme', subtitle: 'Switch between Day, Night, Dark', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`, group: 'System', action: () => document.getElementById('theme-toggle').click() }
+        ];
+
+        function toggleCommandPalette() {
+            const isActive = cmdOverlay.classList.contains('active');
+            if (isActive) {
+                cmdOverlay.classList.remove('active');
+                cmdInput.blur();
+            } else {
+                cmdOverlay.classList.add('active');
+                cmdInput.value = '';
+                renderCommands();
+                setTimeout(() => cmdInput.focus(), 100);
+            }
+        }
+
+        function renderCommands(query = '') {
+            const lowerQuery = query.toLowerCase();
+            currentFilteredCommands = commandRegistry.filter(cmd => 
+                cmd.title.toLowerCase().includes(lowerQuery) || 
+                cmd.subtitle.toLowerCase().includes(lowerQuery) ||
+                cmd.id.toLowerCase().includes(lowerQuery)
+            );
+
+            if (query === '') {
+                currentFilteredCommands = [
+                    commandRegistry.find(c => c.id === 'projects'),
+                    commandRegistry.find(c => c.id === 'contact'),
+                    ...currentFilteredCommands.filter(c => c.id !== 'projects' && c.id !== 'contact')
+                ];
+            }
+
+            cmdResults.innerHTML = '';
+            cmdSelectedIndex = 0;
+
+            if (currentFilteredCommands.length === 0) {
+                cmdResults.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">No actions found for "${query}"</div>`;
+                return;
+            }
+
+            let currentGroup = '';
+            currentFilteredCommands.forEach((cmd, index) => {
+                const groupName = query === '' ? (index < 2 ? 'Suggested / Recruiter Path' : cmd.group) : cmd.group;
+                
+                if (groupName !== currentGroup) {
+                    currentGroup = groupName;
+                    const label = document.createElement('div');
+                    label.className = 'cmd-group-label';
+                    label.textContent = currentGroup;
+                    cmdResults.appendChild(label);
+                }
+
+                const item = document.createElement('div');
+                item.className = `cmd-item ${index === 0 ? 'selected' : ''}`;
+                item.dataset.index = index;
+                item.innerHTML = `
+                    <div class="cmd-item-left">
+                        <div class="cmd-item-icon">${cmd.icon}</div>
+                        <div>
+                            <div class="cmd-item-title">${cmd.title}</div>
+                            <div class="cmd-item-subtitle">${cmd.subtitle}</div>
+                        </div>
+                    </div>
+                    ${(cmd.id === 'contact' || cmd.id === 'projects') && query === '' ? '<div class="cmd-item-shortcut">↵</div>' : ''}
+                `;
+                
+                item.addEventListener('mouseenter', () => updateCmdSelection(index));
+                item.addEventListener('click', () => executeCommand(index));
+                cmdResults.appendChild(item);
+            });
+        }
+
+        function updateCmdSelection(index) {
+            const items = cmdResults.querySelectorAll('.cmd-item');
+            items.forEach(el => el.classList.remove('selected'));
+            if (items[index]) {
+                items[index].classList.add('selected');
+                items[index].scrollIntoView({ block: 'nearest' });
+                cmdSelectedIndex = index;
+            }
+        }
+
+        function executeCommand(index) {
+            const cmd = currentFilteredCommands[index];
+            if (cmd) {
+                toggleCommandPalette();
+                setTimeout(() => cmd.action(), 150);
+            }
+        }
+
+        document.getElementById('sys-search').addEventListener('click', toggleCommandPalette);
+        
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                toggleCommandPalette();
+            }
+            if (cmdOverlay.classList.contains('active')) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    toggleCommandPalette();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    updateCmdSelection(Math.min(cmdSelectedIndex + 1, currentFilteredCommands.length - 1));
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    updateCmdSelection(Math.max(cmdSelectedIndex - 1, 0));
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    executeCommand(cmdSelectedIndex);
+                }
+            }
+        });
+
+        cmdInput.addEventListener('input', (e) => renderCommands(e.target.value));
+        cmdOverlay.addEventListener('mousedown', (e) => { if (e.target === cmdOverlay) toggleCommandPalette(); });
+
+        let isPlaying = false;
+        document.getElementById('mp-play').addEventListener('click', function() {
+            isPlaying = !isPlaying;
+            const art = document.querySelector('.mp-art');
+            if(isPlaying) {
+                this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+                art.classList.add('playing');
+            } else {
+                this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+                art.classList.remove('playing');
+            }
+        });
+    </script>
+</body>
+</html>
